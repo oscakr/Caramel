@@ -11,7 +11,7 @@ function validationPanelForm() {
     rejectDocTitle: '',
     rejectDocMateria: '',
     rejectDocAuthor: '',
-    rejectStep: 1, // 1: Opciones predefinidas directas, 2: Redacción detallada (genera .txt)
+    rejectStep: 1, // 1: Opciones predefinidas, 2: Redacción detallada (Otro motivo), 3: Confirmación de opción predefinida
     selectedReason: '',
     customReason: '',
     isSubmittingReject: false,
@@ -168,6 +168,7 @@ function validationPanelForm() {
     this.rejectModalOpen = false;
     this.rejectDocId = null;
     this.rejectStep = 1;
+    this.selectedReason = '';
     this.customReason = '';
     this.errorMessage = '';
     this.isSubmittingReject = false;
@@ -175,13 +176,26 @@ function validationPanelForm() {
 
   selectPredefined(reason) {
     this.selectedReason = reason;
+    this.errorMessage = '';
+    this.rejectStep = 3;
+  },
+
+  cancelPredefinedConfirm() {
+    if (this.isSubmittingReject) return;
+    this.selectedReason = '';
+    this.errorMessage = '';
+    this.rejectStep = 1;
+  },
+
+  confirmPredefined() {
+    if (this.isSubmittingReject || !this.selectedReason) return;
     this.isSubmittingReject = true;
     this.$nextTick(() => {
       const form = this.$refs.rejectForm;
       if (form) {
         form.setAttribute('action', '/document/' + (this.rejectDocId || 0) + '/validate');
         const inputReason = form.querySelector('input[name="rejection_reason"]');
-        if (inputReason) inputReason.value = reason;
+        if (inputReason) inputReason.value = this.selectedReason;
         const inputCustom = form.querySelector('input[name="is_custom_reason"]');
         if (inputCustom) inputCustom.value = 'false';
         form.submit();
@@ -642,12 +656,12 @@ function validationPanelForm() {
       <!-- Indicador de Progreso con Puntos Interactivos (Estilo Aportar Material) -->
       <div class="text-center space-y-1.5 pt-1">
         <p class="text-[10px] font-extrabold tracking-[0.2em] text-stone-400 uppercase"
-           x-text="rejectStep === 1 ? 'PASO 1 DE 2 • MOTIVO DEL RECHAZO' : 'PASO 2 DE 2 • ESPECIFICAR MOTIVO'">
+           x-text="rejectStep === 1 ? 'PASO 1 DE 2 • MOTIVO DEL RECHAZO' : (rejectStep === 3 ? 'PASO 2 DE 2 • CONFIRMAR MOTIVO' : 'PASO 2 DE 2 • ESPECIFICAR MOTIVO')">
         </p>
         
         <div class="flex items-center justify-center space-x-2.5">
           <!-- Punto 1 -->
-          <button type="button" @click="rejectStep = 1"
+          <button type="button" @click="!isSubmittingReject && (rejectStep = 1)"
             class="w-2.5 h-2.5 rounded-full transition-all duration-300"
             :class="{
               'bg-emerald-400 cursor-pointer shadow-xs': rejectStep > 1,
@@ -657,7 +671,7 @@ function validationPanelForm() {
           <!-- Punto 2 -->
           <div class="w-2.5 h-2.5 rounded-full transition-all duration-300"
             :class="{
-              'bg-amber-400 ring-4 ring-amber-400/25 shadow-xs': rejectStep === 2,
+              'bg-amber-400 ring-4 ring-amber-400/25 shadow-xs': rejectStep === 2 || rejectStep === 3,
               'bg-stone-300': rejectStep < 2
             }">
           </div>
@@ -766,7 +780,7 @@ function validationPanelForm() {
         <!-- Casillita de Texto (Textarea) -->
         <div class="space-y-1 text-left">
           <label class="block text-[11px] font-bold text-stone-700">
-            Observaciones pedagógicas y técnicas <span class="text-rose-600">*</span>
+            Observaciones pedagógicas y técnicas para: <span class="text-amber-800" x-text="rejectDocAuthor || 'Estudiante'"></span> <span class="text-rose-600">*</span>
           </label>
           <textarea 
             x-model="customReason"
@@ -800,7 +814,49 @@ function validationPanelForm() {
             <template x-if="isSubmittingReject">
               <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
             </template>
-            <span x-text="isSubmittingReject ? 'Generando .txt...' : 'Confirmar y Generar .txt'"></span>
+            <span x-text="isSubmittingReject ? 'Enviando reporte...' : 'Enviar Reporte al Alumno'"></span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ============================================== -->
+      <!-- PASO 3: Confirmación de Motivo Predefinido     -->
+      <!-- ============================================== -->
+      <div x-show="rejectStep === 3"
+           x-transition:enter="transition ease-out duration-200"
+           x-transition:enter-start="opacity-0 translate-y-2"
+           x-transition:enter-end="opacity-100 translate-y-0"
+           class="space-y-4 pt-1">
+
+        <div class="text-left space-y-1">
+          <h3 class="text-sm font-bold text-stone-900">¿Está seguro que este es el motivo de rechazo?</h3>
+          <p class="text-[11px] text-stone-500">Se notificará al alumno con el motivo seleccionado.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-300 text-left flex items-start space-x-3">
+          <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <p class="text-xs font-bold text-stone-900 leading-relaxed" x-text="selectedReason"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-200">
+          <button type="button"
+            @click="cancelPredefinedConfirm()"
+            :disabled="isSubmittingReject"
+            class="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition active:scale-[0.98] cursor-pointer disabled:opacity-50">
+            No, elegir otra razón
+          </button>
+
+          <button type="button"
+            @click="confirmPredefined()"
+            :disabled="isSubmittingReject"
+            class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1.5">
+            <template x-if="isSubmittingReject">
+              <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+            </template>
+            <span x-text="isSubmittingReject ? 'Registrando...' : 'Sí es'"></span>
           </button>
         </div>
 

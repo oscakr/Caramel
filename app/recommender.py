@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .models import User, Document, Review, ReviewLike, Friendship, Bookmark, UserInteraction
 
-# Mapeo oficial del Pensum Vigente UNIMAR (Eje de Programación y Desarrollo de Sistemas)
+# pensum de la catedras del eje de prog
 CATEDRA_TRIMESTRE_MAP = {
     "técnicas de programación": 3,
     "tecnicas de programacion": 3,
@@ -156,7 +156,7 @@ class AcademicRecommender:
         docs_by_id = {doc.id: doc for doc in all_documents}
         friend_ids = self._get_friend_ids(user_id)
 
-        # 1. Content-based Vector Space
+        # espacio para los contenidos
         corpus = self._build_document_corpus(all_documents)
         try:
             tfidf_matrix = self.vectorizer.fit_transform(corpus)
@@ -167,13 +167,13 @@ class AcademicRecommender:
             # Fallback if corpus vocabulary is very sparse
             content_similarities = np.zeros(len(all_documents))
 
-        # 2. Bayesian Quality Score Calculation
+        # 2. algoritmo bayesiano
         # WR = (v / (v + m)) * R + (m / (v + m)) * C
         all_ratings = [doc.rating_avg for doc in all_documents if doc.ratings_count > 0]
         global_avg_c = np.mean(all_ratings) if all_ratings else 4.0
         m = 3.0  # minimum reviews threshold for Bayesian confidence
 
-        # 3. Compute Composite Scores
+        # el punto de afinidad algoritmo
         scored_items = []
         user_reviewed_doc_ids = {r.document_id for r in user.reviews}
 
@@ -181,7 +181,7 @@ class AcademicRecommender:
             if exclude_interacted and doc.id in user_reviewed_doc_ids:
                 continue
 
-            # A. Academic Contextual Score (0.0 to 1.0)
+            # score academico algoritmo
             acad_score = 0.0
             doc_carreras = [c.strip().lower() for c in (doc.carreras or "").split(",") if c.strip()]
             user_carrera = (user.carrera or "").strip().lower()
@@ -189,7 +189,7 @@ class AcademicRecommender:
             if user_carrera and any(user_carrera in c or c in user_carrera for c in doc_carreras):
                 acad_score += 0.55  # Carrera afín
 
-            # Trimestre & Pensum UNIMAR proximity score
+            # el mapeo de la catedra para el algoritmo
             doc_trimestres = [int(t.strip()) for t in str(doc.trimestres or "").split(",") if t.strip().isdigit()]
             doc_materia_clean = (doc.materias or "").strip().lower()
             if doc_materia_clean in CATEDRA_TRIMESTRE_MAP:
@@ -208,7 +208,7 @@ class AcademicRecommender:
                 acad_score += 0.30  # Trimestre contiguo (+/- 1) o materia del bloque sugerido
             acad_score = min(1.0, acad_score)
 
-            # B. Social / Peer Score (0.0 to 1.0)
+            # el score basado en la valoracion y lecturas para el algoritmo
             social_score = 0.0
             friends_who_read = []
             friends_high_rating_count = 0
@@ -222,7 +222,7 @@ class AcademicRecommender:
             if friends_who_read:
                 social_score = min(1.0, 0.4 + (friends_high_rating_count * 0.2))
             else:
-                # Cohort proxy: peers from same career and trimester
+                # similitudes algoritmo 
                 cohort_reviews = [
                     r for r in doc.reviews
                     if r.user and (r.user.carrera or "").lower() == user_carrera and r.user.trimestre == user.trimestre
@@ -230,16 +230,16 @@ class AcademicRecommender:
                 if cohort_reviews:
                     social_score = min(0.7, 0.2 + len(cohort_reviews) * 0.15)
 
-            # C. Content Similarity Score (0.0 to 1.0)
+            # similaridad del contenido
             content_score = float(content_similarities[idx])
 
-            # D. Bayesian Quality Score (0.0 to 1.0 normalized)
+            # calidad del contenido rating
             v = float(doc.ratings_count or 0)
             r = float(doc.rating_avg or 0.0)
             bayesian_score = ((v / (v + m)) * r + (m / (v + m)) * global_avg_c) / 5.0
 
-            # --- Hybrid Combination ---
-            # Weights: Academic: 0.35, Social: 0.25, Content: 0.25, Quality: 0.15
+            # combinacion hibrida algoritmo
+            # 0.35, social: 0.25 contenido: 0.25, calidad: 0.15
             composite_score = (
                 0.35 * acad_score +
                 0.25 * social_score +
@@ -247,7 +247,7 @@ class AcademicRecommender:
                 0.15 * bayesian_score
             )
 
-            # --- Generate Explanation Reason ---
+            # genera la explicacion del i de info en recomendados
             reasons = []
             if user.trimestre in doc_trimestres and any(user_carrera in c for c in doc_carreras):
                 reasons.append(f"Clave para tu {user.trimestre}º Trimestre de {user.carrera}")
@@ -271,7 +271,7 @@ class AcademicRecommender:
                 "friends_who_read": friends_who_read[:3]
             })
 
-        # Sort descending by composite score
+        # descendiente de los items recomendados
         scored_items.sort(key=lambda x: x["score"], reverse=True)
         return scored_items[:limit]
 
@@ -289,11 +289,11 @@ class AcademicRecommender:
             if target in t_list or d_mat in sugeridas:
                 matched.append(d)
 
-        # Fallback to all approved documents if none match the exact trimester yet
+        # lista documentos por si no hay match del trimestre, osea es un fallback
         if not matched:
             matched = list(docs)
 
-        # Sort by exact trimester match first, then ratings_count and rating_avg
+        # lanza por trimestre, luego por valoracion y de ultimo por promedio valoracion
         matched.sort(
             key=lambda d: (
                 1 if target in [t.strip() for t in str(d.trimestres or "").split(",") if t.strip()] else 0,

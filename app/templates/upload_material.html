@@ -13,7 +13,7 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
   materialType: 'pdf', // 'pdf', 'video', 'zip'
   contentTitle: '',
   
-  // Catálogo Oficial UNIMAR - Eje Académico de Programación y Desarrollo de Sistemas
+  // pensum de las catedras eje prog
   ejeProgramacion: [
     { nombre: 'Técnicas de Programación', trimestre: 3, codigo: 'TEP0304341', desc: '3º Trimestre' },
     { nombre: 'Programación I', trimestre: 4, codigo: 'PRO0405341', desc: '4º Trimestre' },
@@ -105,7 +105,7 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
     12: [
       { nombre: 'Metodología de Desarrollo de Software', trimestre: 10, desc: '10º Trimestre' },
       { nombre: 'Sistemas de Información Gerencial', trimestre: 9, desc: '9º Trimestre' },
-      { nombre: 'Base de Datos II', trimestre: 7, desc: '7º Trimestre' },
+      { nombre: 'Sistemas Operativos', trimestre: 9, desc: '9º Trimestre' },
       { nombre: 'Sistemas III', trimestre: 8, desc: '8º Trimestre' }
     ]
   },
@@ -113,8 +113,9 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
   // Materias de tu trimestre activo
   materiasDeTuTrimestre: [],
 
-  // 3 Botones interactivos en pantalla (2 arriba, 1 centrado abajo)
+  // 4 Botones interactivos en pantalla (cuadrícula simétrica 2x2)
   slots: [
+    { nombre: '', trimestre: 3, desc: '' },
     { nombre: '', trimestre: 3, desc: '' },
     { nombre: '', trimestre: 3, desc: '' },
     { nombre: '', trimestre: 3, desc: '' }
@@ -136,13 +137,30 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
 
   init() {
     const tri = this.userTrimestre || 3;
-    const list = this.pensumPorTrimestre[tri] || this.pensumPorTrimestre[3];
-    this.materiasDeTuTrimestre = list;
-    this.slots = [
-      { ...list[0] },
-      { ...list[1] },
-      { ...list[2] }
-    ];
+    const baseList = this.pensumPorTrimestre[tri] || this.pensumPorTrimestre[3];
+    const propias = this.ejeProgramacion.filter(m => m.trimestre === tri);
+    const ordered = [];
+    const seen = new Set();
+
+    // 1. Prioridad absoluta: las materias del trimestre actual del estudiante siempre aparecen primero
+    for (const item of [...baseList.filter(m => m.trimestre === tri), ...propias]) {
+      if (!seen.has(item.nombre)) {
+        seen.add(item.nombre);
+        ordered.push({ ...item });
+      }
+    }
+
+    // 2. Completar hasta 4 opciones con materias adyacentes del eje de programación sin duplicados
+    for (const item of [...baseList, ...this.ejeProgramacion]) {
+      if (ordered.length >= 4) break;
+      if (!seen.has(item.nombre)) {
+        seen.add(item.nombre);
+        ordered.push({ ...item });
+      }
+    }
+
+    this.materiasDeTuTrimestre = ordered;
+    this.slots = ordered.slice(0, 4).map(item => ({ ...item }));
     this.selectedCatedra = this.slots[0].nombre;
     this.selectedTrimestre = this.slots[0].trimestre;
   },
@@ -151,7 +169,7 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
     if (this.spinningSlot !== null) return;
     this.spinningSlot = index;
     
-    // Nombres de las materias visibles en los OTROS 2 slots (evitamos cualquier duplicado en pantalla)
+    // Nombres de las materias visibles en los OTROS 3 slots (evitamos cualquier duplicado en pantalla)
     const otherVisibleNames = this.slots
       .filter((s, idx) => idx !== index)
       .map(s => s.nombre);
@@ -424,16 +442,14 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
         </h2>
       </div>
 
-      <!-- Píldoras de Selección con Reemplazo Smooth (2 arriba, 1 centrada abajo) -->
-      <div class="space-y-3 pt-2">
-        
-        <!-- Fila Superior: Slot 0 y Slot 1 -->
+      <!-- Píldoras de Selección con Reemplazo Smooth (cuadrícula 2x2: 4 opciones) -->
+      <div class="pt-2">
         <div class="grid grid-cols-2 gap-3 sm:gap-4">
           
           <!-- Botón Slot 0 -->
           <div class="relative group">
             <button type="button" @click="selectCatedra(slots[0].nombre, slots[0].trimestre)"
-              class="w-full py-4 px-3 sm:px-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
+              class="w-full h-full py-4 px-3 sm:px-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
               :class="{ 'scale-[0.97] opacity-75 border-[#7FB3A6]/60 ring-2 ring-[#7FB3A6]/20': spinningSlot === 0 }">
               <span class="text-sm sm:text-base font-black tracking-wide group-hover:text-[#7FB3A6] transition-colors" x-text="slots[0].nombre"></span>
               <span class="text-[10px] text-stone-600 font-medium tracking-wide" x-text="slots[0].desc + (slots[0].trimestre === userTrimestre ? ' • Tu Trimestre' : ' • Eje Programación')"></span>
@@ -452,7 +468,7 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
           <!-- Botón Slot 1 -->
           <div class="relative group">
             <button type="button" @click="selectCatedra(slots[1].nombre, slots[1].trimestre)"
-              class="w-full py-4 px-3 sm:px-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
+              class="w-full h-full py-4 px-3 sm:px-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
               :class="{ 'scale-[0.97] opacity-75 border-[#7FB3A6]/60 ring-2 ring-[#7FB3A6]/20': spinningSlot === 1 }">
               <span class="text-sm sm:text-base font-black tracking-wide group-hover:text-[#7FB3A6] transition-colors" x-text="slots[1].nombre"></span>
               <span class="text-[10px] text-stone-600 font-medium tracking-wide" x-text="slots[1].desc + (slots[1].trimestre === userTrimestre ? ' • Tu Trimestre' : ' • Eje Programación')"></span>
@@ -468,13 +484,10 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
             </button>
           </div>
 
-        </div>
-
-        <!-- Fila Inferior: Slot 2 (Centrada abajo) -->
-        <div class="flex justify-center">
-          <div class="relative group w-full sm:w-3/4">
+          <!-- Botón Slot 2 -->
+          <div class="relative group">
             <button type="button" @click="selectCatedra(slots[2].nombre, slots[2].trimestre)"
-              class="w-full py-4 px-5 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
+              class="w-full h-full py-4 px-3 sm:px-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
               :class="{ 'scale-[0.97] opacity-75 border-[#7FB3A6]/60 ring-2 ring-[#7FB3A6]/20': spinningSlot === 2 }">
               <span class="text-sm sm:text-base font-black tracking-wide group-hover:text-[#7FB3A6] transition-colors" x-text="slots[2].nombre"></span>
               <span class="text-[10px] text-stone-600 font-medium tracking-wide" x-text="slots[2].desc + (slots[2].trimestre === userTrimestre ? ' • Tu Trimestre' : ' • Eje Programación')"></span>
@@ -489,8 +502,27 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
                    fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
             </button>
           </div>
-        </div>
 
+          <!-- Botón Slot 3 -->
+          <div class="relative group">
+            <button type="button" @click="selectCatedra(slots[3].nombre, slots[3].trimestre)"
+              class="w-full h-full py-4 px-3 sm:px-4 rounded-2xl border border-stone-200 bg-stone-50 hover:border-[#7FB3A6] hover:bg-[#7FB3A6]/10 active:scale-95 transition-all duration-300 shadow-md text-stone-800 hover:text-stone-900 flex flex-col items-center justify-center space-y-1 cursor-pointer"
+              :class="{ 'scale-[0.97] opacity-75 border-[#7FB3A6]/60 ring-2 ring-[#7FB3A6]/20': spinningSlot === 3 }">
+              <span class="text-sm sm:text-base font-black tracking-wide group-hover:text-[#7FB3A6] transition-colors" x-text="slots[3].nombre"></span>
+              <span class="text-[10px] text-stone-600 font-medium tracking-wide" x-text="slots[3].desc + (slots[3].trimestre === userTrimestre ? ' • Tu Trimestre' : ' • Eje Programación')"></span>
+            </button>
+            <!-- Botón Reemplazar Aleatorio con Animación Dinámica 360° -->
+            <button type="button" @click.stop="replaceRandomSlot(3)"
+              title="Barajar por otra materia del eje de programación"
+              class="absolute -top-2.5 -right-2.5 w-8 h-8 rounded-full bg-white border border-amber-300 hover:border-[#7FB3A6] text-amber-900 hover:text-stone-900 flex items-center justify-center text-xs shadow-lg transition-all duration-500 ease-out hover:scale-115 active:scale-90 cursor-pointer group/btn"
+              :class="{ 'rotate-[360deg] scale-125 border-amber-300 bg-amber-500/30 text-stone-900 shadow-amber-500/40 ring-4 ring-amber-400/25': spinningSlot === 3 }">
+              <svg class="w-4 h-4 text-amber-900 transition-transform duration-500 group-hover/btn:rotate-90"
+                   :class="{ 'rotate-180 text-stone-900': spinningSlot === 3 }"
+                   fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </button>
+          </div>
+
+        </div>
       </div>
 
       <!-- Espaciador invisible para mantener exactamente la proporción del formulario -->
@@ -640,7 +672,7 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
             <div class="space-y-2 pointer-events-none">
               <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3v5h5M9 13h6m-6 4h4"/></svg></div>
               <p class="text-xs font-bold text-stone-900">Arrastra y suelta tu archivo PDF aquí o <span class="text-amber-400 underline">explora tus carpetas</span></p>
-              <p class="text-[10px] text-stone-400">Límite explícito de <span class="text-amber-900 font-semibold">30 MB</span> por archivo</p>
+              <p class="text-[10px] text-stone-400">Asegúrate de que tu archivo no exceda el peso máximo de <span class="text-amber-900 font-semibold">30 MB</span></p>
             </div>
 
             <!-- Previsualización de Archivo Seleccionado -->
@@ -686,7 +718,7 @@ step: 1, // 1: Cátedra, 2: Tipo de archivo, 3: Contenido/Upload, 4: Confirmaci�
             <div class="space-y-2 pointer-events-none">
               <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg></div>
               <p class="text-xs font-bold text-stone-900">Arrastra y suelta tu archivo ZIP aquí o <span class="text-amber-400 underline">explora tus archivos</span></p>
-              <p class="text-[10px] text-stone-400">Indicador de peso en MB y límite estricto de <span class="text-amber-900 font-semibold">30 MB</span></p>
+              <p class="text-[10px] text-stone-400">Asegúrate de que tu archivo no exceda el peso máximo de <span class="text-amber-900 font-semibold">30 MB</span></p>
             </div>
 
             <!-- Previsualización de Archivo Seleccionado -->

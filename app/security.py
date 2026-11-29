@@ -18,7 +18,7 @@ def _get_session_secret() -> bytes:
     env_secret = os.getenv("SESSION_SECRET_KEY", "").strip()
     if env_secret:
         return env_secret.encode("utf-8")
-    # Fallback determinista derivado del entorno para evitar sesiones rotas en desarrollo local
+    # evitar sesiones que no se construyen bien en desarrollo local
     fallback_seed = os.getenv("DATABASE_URL", "caramel-local-dev-key") + "::caramel-hmac-v1"
     return hashlib.sha256(fallback_seed.encode("utf-8")).digest()
 

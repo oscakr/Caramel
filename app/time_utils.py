@@ -6,7 +6,7 @@ VET_TZ = timezone(timedelta(hours=-4))
 
 
 def to_vet(dt: Optional[datetime]) -> Optional[datetime]:
-    """Convierte un datetime UTC (naive o aware) a hora local de Venezuela (UTC-4)."""
+    """convierte un datetime utc (naive o aware) a hora local de venezuela utc 4."""
     if dt is None:
         return None
     if dt.tzinfo is None:
@@ -24,6 +24,6 @@ def format_vet(
     fmt: str = "%d/%m %H:%M",
     fallback: str = "Reciente",
 ) -> str:
-    """Formatea un datetime UTC en hora local de Venezuela (UTC-4)."""
+    """formatea un datetime utc en hora local de venezuela (UTC-4)."""
     local_dt = to_vet(dt)
     return local_dt.strftime(fmt) if local_dt else fallback

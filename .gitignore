@@ -12,4 +12,5 @@ ghp*
 .caramel.*
 caramel.db.bak
 caramel.db.sync_tmp
+.vscode/
 

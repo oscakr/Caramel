@@ -5,7 +5,7 @@ Eje curricular de Ingeniería de Sistemas.
 import os
 import random
 
-# Los 4 banners oficiales aleatorios para la cabecera de los materiales (probabilidad 1 en 4)
+# 4 banners para las materias
 DOCUMENT_BANNERS: list[str] = [
     "/static/img/document_banners/banner_1.webp",
     "/static/img/document_banners/banner_2.jpg",
@@ -25,8 +25,8 @@ def get_random_document_banner(doc_id: int | None = None) -> str:
         return rng.choice(DOCUMENT_BANNERS)
     return random.choice(DOCUMENT_BANNERS)
 
-# Mapeo de Cátedra -> Ruta o URL de Imagen Oficial de Banner
-# Cuando el usuario proporcione una imagen para una cátedra, se coloca en app/static/img/catedras/ y se vincula aquí.
+# reconocimiento de la catedra, materia y su imagen
+# si hay una imagen app/static/img/catedras/ y se vincula aquí.
 CATEDRA_BANNERS: dict[str, str | None] = {
     "Técnicas de Programación": None,
     "Programación I": None,
@@ -44,7 +44,7 @@ CATEDRA_BANNERS: dict[str, str | None] = {
     "Metodología de Desarrollo de Software": None,
 }
 
-# Lista canónica ordenada de las 14 cátedras oficiales del eje
+# lista canónica ordenada de las 14 cátedras del pensum del eje de prog
 OFFICIAL_CATEDRAS_LIST = list(CATEDRA_BANNERS.keys())
 
 def get_catedra_banner(materia_or_title: str | None) -> str | None:
@@ -57,11 +57,11 @@ def get_catedra_banner(materia_or_title: str | None) -> str | None:
 
     clean = materia_or_title.strip()
 
-    # Coincidencia exacta
+    # si existe una coincidencia exacta en banner
     if clean in CATEDRA_BANNERS and CATEDRA_BANNERS[clean]:
         return CATEDRA_BANNERS[clean].strip()
 
-    # Coincidencia insensible a mayúsculas o subcadena
+    # validacion a mayúsculas o subcadena en banner
     clean_lower = clean.lower()
     for cat_name, banner_url in CATEDRA_BANNERS.items():
         if banner_url and (cat_name.lower() in clean_lower or clean_lower in cat_name.lower()):

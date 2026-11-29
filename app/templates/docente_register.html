@@ -40,11 +40,11 @@
     }
   }">
 
-  <!-- Header Collage & Visual Banner -->
+  <!-- cabezera -->
   <div class="relative w-full max-w-[420px] h-44 rounded-3xl overflow-hidden mb-4 border border-white/75 shadow-lg">
     <img src="/static/img/login_banner.jpg" class="w-full h-full object-cover brightness-95 contrast-100" alt="Caramel Banner">
     
-    <!-- Floating Caramel Brand Monogram -->
+    <!-- el branding flotante -->
     <div class="absolute inset-0 flex flex-col items-center justify-center">
       <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-600 via-amber-400 to-amber-200 p-0.5 shadow-xl">
         <div class="w-full h-full bg-white rounded-2xl flex items-center justify-center p-2.5 shadow-sm">
@@ -55,13 +55,13 @@
     </div>
   </div>
 
-  <!-- Form Card -->
+  <!-- el form -->
   <div class="w-full max-w-[420px] bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-white/80 shadow-xl space-y-4">
     <div class="text-center">
       <h2 class="text-xl font-bold text-stone-900">Acreditación Docente</h2>
     </div>
 
-    <!-- Banner Informativo de Cuarentena Decanal -->
+    <!-- banner del proceso -->
     <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-stone-800 text-[11px] space-y-1">
       <div class="flex items-center space-x-1.5 font-bold text-amber-950">
         <svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -103,7 +103,7 @@
         </div>
       </div>
 
-      <!-- Cédula de Identidad -->
+      <!-- para la cedula -->
       <div>
         <label class="block text-[11px] font-medium text-stone-700 mb-1 ml-1">Cédula de Identidad</label>
         <input type="text" name="cedula" required placeholder="V-12345678"
@@ -112,7 +112,7 @@
         <input type="hidden" name="codigo_credencial" value="DOC-UNIMAR-2026">
       </div>
 
-      <!-- Correo Institucional Obligatorio -->
+      <!-- correo de unimar -->
       <div>
         <label class="block text-[11px] font-medium text-stone-700 mb-1 ml-1">Correo institucional docente (@unimar.edu.ve)</label>
         <div class="relative">
@@ -142,7 +142,7 @@
         </div>
       </div>
 
-      <!-- Cátedras Asignadas del Eje de Programación -->
+      <!-- catedras -->
       <div>
         <label class="block text-[11px] font-medium text-stone-700 mb-1 ml-1">Cátedra principal del Eje de Programación</label>
         <div class="relative">
@@ -168,7 +168,7 @@
         </div>
       </div>
 
-      <!-- Nombre de Usuario -->
+      <!-- username -->
       <div>
         <label class="block text-[11px] font-medium text-stone-700 mb-1 ml-1">Nombre de usuario</label>
         <div class="relative">
@@ -179,7 +179,7 @@
         </div>
       </div>
 
-      <!-- Contraseña -->
+      <!-- contraseña -->
       <div>
         <label class="block text-[11px] font-medium text-stone-700 mb-1 ml-1">Contraseña</label>
         <div class="relative">
@@ -199,7 +199,7 @@
         </div>
       </div>
 
-      <!-- Confirmar Contraseña -->
+      <!-- confirmar Contraseña -->
       <div>
         <label class="block text-[11px] font-medium text-stone-700 mb-1 ml-1">Confirmar contraseña</label>
         <div class="relative">
@@ -235,7 +235,7 @@
         </div>
       </div>
 
-      <!-- Super Smooth Button Component -->
+      <!-- boton  -->
       <div class="pt-2">
         <button type="submit" 
           :disabled="isSubmitting || passwordsMismatch"

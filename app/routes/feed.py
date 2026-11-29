@@ -27,13 +27,13 @@ def home_feed(request: Request, db: Session = Depends(get_db)):
 
     recommender = AcademicRecommender(db)
 
-    # 1. Populares en este trimestre
+    # populares en el trimestre
     popular_in_trimester = recommender.get_popular_in_trimester(current_user, limit=8)
 
-    # 2. Listas que podrían servirte
+    # lista 
     curated_lists = db.query(CuratedList).all()
 
-    # 3. Reviews recientes de tus amigos
+    # reviews de los amigos
     friendships = db.query(Friendship).filter(
         (Friendship.user_id == current_user.id) | (Friendship.friend_id == current_user.id)
     ).all()
@@ -99,6 +99,7 @@ def explore_catalog(
     catedra: str = None,
     materia: str = None,
     trimestre: int = None,
+    solo_archivos: int = 0,
     db: Session = Depends(get_db)
 ):
     current_user = get_current_user(request, db)
@@ -148,6 +149,9 @@ def explore_catalog(
 
     if trimestre:
         query_builder = query_builder.filter(Document.trimestres.ilike(f"%{trimestre}%"))
+
+    if solo_archivos:
+        query_builder = query_builder.filter(Document.material_type.in_(["pdf", "zip", "guia", "libro"]))
 
     documents = query_builder.order_by(Document.rating_avg.desc()).all()
 

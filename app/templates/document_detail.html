@@ -8,6 +8,9 @@ function documentDetailApp() {
   return {
     reviewModalOpen: false,
     readModalOpen: false,
+    isYoutubeMaterial: {{ 'true' if (document.material_type == 'video' or youtube_embed_url) else 'false' }},
+    youtubeBlockedModalOpen: false,
+    youtubeBlockedDetected: false,
     hasExistingReview: {{ 'true' if user_review else 'false' }},
     userRating: {{ user_review.rating if user_review else 5 }},
     reviewContent: {{ (user_review.content if user_review else '')|tojson }},
@@ -17,6 +20,40 @@ function documentDetailApp() {
         this.reviewModalOpen = true;
         window.history.replaceState({}, document.title, window.location.pathname);
       }
+      this.checkYoutubeAccess();
+    },
+    checkYoutubeAccess() {
+      if (!this.isYoutubeMaterial) return;
+      let settled = false;
+      const img = new Image();
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          img.src = '';
+          this.youtubeBlockedDetected = true;
+          this.youtubeBlockedModalOpen = true;
+        }
+      }, 4000);
+      img.onload = () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          if (!(img.naturalWidth > 0)) {
+            this.youtubeBlockedDetected = true;
+            this.youtubeBlockedModalOpen = true;
+          }
+        }
+      };
+      img.onerror = () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          this.youtubeBlockedDetected = true;
+          this.youtubeBlockedModalOpen = true;
+        }
+      };
+      img.referrerPolicy = 'no-referrer';
+      img.src = 'https://www.youtube.com/favicon.ico?_cb=' + Date.now();
     },
     openReviewModal() {
       this.reviewModalOpen = true;
@@ -27,7 +64,7 @@ function documentDetailApp() {
 
 <div class="max-w-4xl mx-auto space-y-5 pt-1 pb-6 bg-white" x-data="documentDetailApp()">
 
-  <!-- Header & Back Navigation Button -->
+  <!-- cabezera y boton de navegacion -->
   <div class="relative w-full h-44 rounded-2xl overflow-hidden border border-stone-200 shadow-md">
     {% set current_banner = banner_url or document.effective_banner_url %}
     {% if current_banner %}
@@ -39,21 +76,21 @@ function documentDetailApp() {
     <div class="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
     {% endif %}
 
-    <!-- Nombre de la materia superpuesto sobre la imagen del banner -->
+    <!-- nombre de la materia superpuesto sobre la imagen del banner -->
     <div class="absolute inset-0 flex items-center justify-center px-14 pb-5 pointer-events-none select-none">
       <span class="px-4 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-white/80 shadow-sm text-[11px] sm:text-xs font-extrabold tracking-[0.18em] text-stone-800 uppercase text-center leading-tight max-w-full truncate">
         {{ document.materias or document.title }}
       </span>
     </div>
 
-    <!-- Back Arrow Button -->
+    <!-- boton de ir atras -->
     <a href="/" class="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/85 backdrop-blur-md border border-stone-200 flex items-center justify-center text-stone-800 hover:bg-white transition shadow-sm cursor-pointer">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
       </svg>
     </a>
 
-    <!-- Bookmark Button -->
+    <!-- boton de guardar -->
     <form action="/document/{{ document.id }}/bookmark" method="POST" class="absolute top-3 right-3">
       <button type="submit" class="w-9 h-9 rounded-full bg-white/85 backdrop-blur-md border border-stone-200 flex items-center justify-center text-stone-800 hover:text-caramel-600 transition shadow-sm cursor-pointer">
         {% if is_bookmarked %}
@@ -65,14 +102,14 @@ function documentDetailApp() {
     </form>
   </div>
 
-  <!-- Document Meta Presentation -->
+  <!-- presentacion del contenido -->
   <div class="flex space-x-4 -mt-16 px-2 relative z-10">
-    <!-- Main Book Cover -->
+    <!-- el cover del documento -->
     <div class="flex-none w-28 h-40 rounded-xl overflow-hidden shadow-xl border-2 border-caramel-400 bg-stone-100">
       <img src="{{ document.cover_url }}" data-cover-fallback="true" class="w-full h-full object-cover" alt="{{ document.title }}">
     </div>
 
-    <!-- Details -->
+    <!-- detalles -->
     <div class="flex-1 flex flex-col justify-end pb-1">
       <div class="space-y-1">
         <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
@@ -114,7 +151,7 @@ function documentDetailApp() {
     </div>
   </div>
 
-  <!-- Tags / Subjects -->
+  <!-- los tags del documento -->
   <div class="flex flex-wrap gap-1.5 pt-1">
     {% for mat in document.materias.split(',') %}
     <span class="px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-[10px] text-stone-700 font-medium">
@@ -127,7 +164,7 @@ function documentDetailApp() {
   </div>
 
   {% if document.status == 'rechazado' %}
-  <!-- Notificación destacada de rechazo y enlace a informe .txt -->
+  <!-- notificación destacada de rechazo y enlace a informe .txt -->
   <div class="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 space-y-2 shadow-2xs">
     <div class="flex items-center space-x-2">
       <div class="w-7 h-7 rounded-lg bg-rose-200/80 text-rose-800 flex items-center justify-center shrink-0">
@@ -156,7 +193,7 @@ function documentDetailApp() {
   </div>
   {% endif %}
 
-  <!-- Action Buttons -->
+  <!-- action buttons -->
   <div class="grid {% if user_review %}grid-cols-2{% else %}grid-cols-3{% endif %} gap-2 pt-1">
     {% if document.material_type == 'video' and document.external_url %}
     <a href="{{ document.external_url }}" target="_blank" rel="noopener noreferrer" 
@@ -192,7 +229,7 @@ function documentDetailApp() {
     {% endif %}
   </div>
 
-  <!-- Embedded Video Player if YouTube link exists -->
+  <!-- embedded del video si existe el link -->
   {% if youtube_embed_url %}
   <div class="space-y-1.5 pt-1">
     <div class="flex items-center justify-between text-xs text-stone-600 px-1">
@@ -213,7 +250,7 @@ function documentDetailApp() {
   </div>
   {% endif %}
 
-  <!-- Rating Section & 5-tier Histogram -->
+  <!-- la valoracion  -->
   <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-4 shadow-xs">
     <div class="flex items-center justify-between">
       <h3 class="text-xs font-bold text-stone-900 tracking-wide uppercase">Calificación</h3>
@@ -221,7 +258,7 @@ function documentDetailApp() {
     </div>
 
     <div class="flex items-center space-x-6">
-      <!-- Big Score Display -->
+      <!-- el score grandisimo -->
       <div class="text-center space-y-1">
         {% if document.ratings_count > 0 %}
         <div class="text-4xl font-extrabold text-amber-600 tracking-tight">{{ document.rating_avg }}</div>
@@ -239,11 +276,11 @@ function documentDetailApp() {
         {% endif %}
       </div>
 
-      <!-- Histogram Bar Chart -->
+      <!-- histograma de la valoracion -->
       <div class="flex-1 space-y-1.5">
         {% set total_votes = document.ratings_count if document.ratings_count > 0 else 1 %}
         
-        <!-- 5 Stars -->
+        <!-- 5 trellas -->
         <div class="flex items-center space-x-2 text-[10px]">
           <span class="w-3 text-stone-600 font-medium">5</span>
           <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
@@ -252,7 +289,7 @@ function documentDetailApp() {
           <span class="w-5 text-right text-stone-500">{{ document.star_5_count }}</span>
         </div>
 
-        <!-- 4 Stars -->
+        <!-- 4 trellas -->
         <div class="flex items-center space-x-2 text-[10px]">
           <span class="w-3 text-stone-600 font-medium">4</span>
           <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
@@ -261,7 +298,7 @@ function documentDetailApp() {
           <span class="w-5 text-right text-stone-500">{{ document.star_4_count }}</span>
         </div>
 
-        <!-- 3 Stars -->
+        <!-- 3 trellas -->
         <div class="flex items-center space-x-2 text-[10px]">
           <span class="w-3 text-stone-600 font-medium">3</span>
           <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
@@ -270,7 +307,7 @@ function documentDetailApp() {
           <span class="w-5 text-right text-stone-500">{{ document.star_3_count }}</span>
         </div>
 
-        <!-- 2 Stars -->
+        <!-- 2 trellas -->
         <div class="flex items-center space-x-2 text-[10px]">
           <span class="w-3 text-stone-600 font-medium">2</span>
           <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
@@ -279,7 +316,7 @@ function documentDetailApp() {
           <span class="w-5 text-right text-stone-500">{{ document.star_2_count }}</span>
         </div>
 
-        <!-- 1 Star -->
+        <!-- 1 trella -->
         <div class="flex items-center space-x-2 text-[10px]">
           <span class="w-3 text-stone-600 font-medium">1</span>
           <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
@@ -290,7 +327,7 @@ function documentDetailApp() {
       </div>
     </div>
 
-    <!-- Social Proof: Friends who read this -->
+    <!-- las lecturas y el social proof -->
     {% if document.reviews and document.reviews|length > 0 %}
     <div class="pt-3 border-t border-stone-100 flex items-center justify-between">
       <div class="flex items-center space-x-2">
@@ -298,7 +335,7 @@ function documentDetailApp() {
         <span class="text-[11px] text-stone-600 font-medium">Varios de tus compañeros lo han leído:</span>
       </div>
       
-      <!-- Overlapping friend avatars -->
+      <!-- el avatar de los usuarios -->
       <div class="flex -space-x-2">
         {% for rev in document.reviews[:4] %}
         <a href="/profile/{{ rev.user.id }}" title="{{ rev.user.full_name }}" class="inline-block transition hover:scale-110 hover:z-10">
@@ -310,7 +347,7 @@ function documentDetailApp() {
     {% endif %}
   </div>
 
-  <!-- Reviews Section -->
+  <!-- seccion de las reviews -->
   <div class="space-y-3">
     <div class="flex items-center justify-between">
       <h3 class="text-sm font-bold text-stone-900">
@@ -389,7 +426,7 @@ function documentDetailApp() {
     {% endif %}
   </div>
 
-  <!-- Review Submission / Edit Modal -->
+  <!-- review aceptada -->
   <div x-show="reviewModalOpen" x-cloak class="fixed inset-0 !mt-0 z-[9999] flex items-center justify-center px-4" style="display: none;">
     <div @click="reviewModalOpen = false" class="fixed inset-0 bg-black/55 backdrop-blur-sm"></div>
 
@@ -434,7 +471,7 @@ function documentDetailApp() {
     </div>
   </div>
 
-  <!-- Document Reader Simulator Modal -->
+  <!-- header del documento -->
   <div x-show="readModalOpen" x-cloak class="fixed inset-0 !mt-0 z-[9999] flex items-center justify-center p-4" style="display: none;">
     <div @click="readModalOpen = false" class="fixed inset-0 bg-black/55 backdrop-blur-sm"></div>
 
@@ -468,6 +505,62 @@ function documentDetailApp() {
       </div>
     </div>
   </div>
+
+  <!-- Aviso de red con restricción DNS/Proxy para YouTube -->
+  {% if document.material_type == 'video' or youtube_embed_url %}
+  {% set primary_catedra = document.materias.split(',')[0].strip() if document.materias else '' %}
+  <div x-show="youtubeBlockedModalOpen"
+       x-cloak
+       class="fixed inset-0 !mt-0 z-[9999] flex items-center justify-center p-4"
+       style="display: none;"
+       @keydown.escape.window="youtubeBlockedModalOpen = false">
+    <div @click="youtubeBlockedModalOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-xs"></div>
+
+    <div class="relative w-full max-w-md bg-white rounded-[28px] p-6 border border-stone-200 shadow-2xl z-10 space-y-4">
+      <button type="button" @click="youtubeBlockedModalOpen = false"
+              class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
+              aria-label="Cerrar aviso">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <div class="flex items-center space-x-3 pr-8">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-700">Aviso de Red</p>
+          <h3 class="text-sm sm:text-base font-bold text-stone-900 leading-snug">Contenido de YouTube restringido</h3>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2.5 text-xs text-stone-700 leading-relaxed">
+        <p>
+          La red en la que estás actualmente no admite visualizar contenidos por YouTube, ¿quieres continuar de igual forma? Podrás ver el contenido cuando se restablezca tu conexión a una red común.
+        </p>
+        <p class="pt-0.5 text-stone-800">
+          Prueba
+          <a href="/explore?{% if primary_catedra %}catedra={{ primary_catedra|urlencode }}&{% endif %}solo_archivos=1"
+             class="underline decoration-amber-600 decoration-2 underline-offset-2 font-bold text-amber-800 hover:text-caramel-700 transition">ver contenido en PDF relacionado con esta cátedra</a>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button"
+                @click="window.history.length > 1 ? window.history.back() : (window.location.href = '/explore')"
+                class="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition active:scale-[0.98] cursor-pointer">
+          Volver
+        </button>
+        <button type="button"
+                @click="youtubeBlockedModalOpen = false"
+                class="py-2.5 px-3 rounded-xl btn-caramel text-xs font-bold shadow-md transition active:scale-[0.98] cursor-pointer">
+          Continuar de igual forma
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
 </div>
 {% endblock %}

@@ -15,7 +15,7 @@ def seed_database():
     db = SessionLocal()
 
     try:
-        # 0. Create official RBAC Roles if not present
+        # recrea los roles RBAC si no estan presentes
         if not db.query(Role).first():
             db.add_all([
                 Role(id_rol=1, nombre_rol="Estudiante", permisos='{"can_read": true, "can_review": true, "can_upload": true}'),
@@ -25,11 +25,11 @@ def seed_database():
             ])
             db.commit()
 
-        # Check if already seeded with users
+        # verifica si esta anclado al usuario
         if db.query(User).first():
             return
 
-        # Optional initial CEO bootstrap strictly via environment variables (CWE-798 compliant)
+        # variables de admin
         admin_email = os.getenv("CARAMEL_ADMIN_EMAIL", "").strip().lower()
         admin_password = os.getenv("CARAMEL_ADMIN_PASSWORD", "").strip()
         admin_username = os.getenv("CARAMEL_ADMIN_USERNAME", "admin").strip()

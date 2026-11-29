@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>{% block title %}Caramel - Recomendador de Documentos Académicos{% endblock %}</title>
 
-  <!-- Favicon & App Icons -->
+  <!-- los favicon -->
   <link rel="icon" href="/favicon.ico?v=1" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png?v=1">
   <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png?v=1">
@@ -13,8 +13,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png?v=1">
   <meta name="theme-color" content="#7FB3A6">
   
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- tailwind css -->
+  <script src="/static/vendor/tailwindcss.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -79,12 +79,12 @@
   </script>
 
   <!-- Alpine.js -->
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script defer src="/static/vendor/alpine.min.js"></script>
 
-  <!-- Google Fonts & Custom CSS -->
+  <!-- google Fonts & custom CSS -->
   <link rel="stylesheet" href="/static/css/caramel.css?v=7">
 
-  <!-- Fallback global inmediato en <head> (antes de parsear cualquier <img>) -->
+  <!-- fallback global inmediato en <head> (antes de parsear cualquier <img>) -->
   <script>
     (function initCaramelCoverFallbacks() {
       const BEIGE_BANNERS = [

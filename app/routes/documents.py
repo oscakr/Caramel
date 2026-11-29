@@ -84,13 +84,13 @@ def document_detail(doc_id: int, request: Request, db: Session = Depends(get_db)
     ))
     db.commit()
 
-    # Check if bookmarked
+    # chequea si esta guardado 
     is_bookmarked = db.query(Bookmark).filter(
         Bookmark.user_id == current_user.id,
         Bookmark.document_id == doc.id
     ).first() is not None
 
-    # Check which reviews the current user has liked ("Me Sirve")
+    # chequea las reviews que el usuario le ha dado like 
     try:
         liked_review_ids = set(
             r[0] for r in db.query(ReviewLike.review_id).filter(
@@ -103,7 +103,7 @@ def document_detail(doc_id: int, request: Request, db: Session = Depends(get_db)
 
     youtube_embed_url = get_youtube_embed_url(doc.external_url)
 
-    # Buscar si el usuario actual ya tiene una reseña en este documento (para habilitar edición directa)
+    # busca si el usuario actual ya tiene una reseña para dejarle editarla
     user_review = db.query(Review).filter(
         Review.user_id == current_user.id,
         Review.document_id == doc.id
@@ -164,7 +164,7 @@ def add_review(
         )
         db.add(new_review)
 
-    # Actualizar o registrar la interacción en el historial del recomendador
+    # guarda el historial para el recomendador
     existing_inter = db.query(UserInteraction).filter(
         UserInteraction.user_id == current_user.id,
         UserInteraction.document_id == doc.id,
@@ -183,7 +183,7 @@ def add_review(
 
     db.commit()
 
-    # Refrescar relación reviews y recalcular promedio exacto + histograma en el documento
+    # recalcular promedio del histograma en el documento
     db.refresh(doc)
     doc.update_rating_stats()
     db.commit()
@@ -207,16 +207,16 @@ def toggle_review_like(review_id: int, request: Request, db: Session = Depends(g
     ).first()
 
     if existing_like:
-        # Toggle OFF: Segundo clic remueve el like
+        # segundo clic remueve el like
         db.delete(existing_like)
         db.commit()
     else:
-        # Toggle ON: Primer clic agrega el like
+        # primer clic agrega el like
         new_like = ReviewLike(user_id=current_user.id, review_id=review_id)
         db.add(new_like)
         db.commit()
 
-    # Sincronizar conteo exacto de likes
+    # conteo exacto de likes
     rev.likes_count = db.query(ReviewLike).filter(ReviewLike.review_id == review_id).count()
     db.commit()
 
@@ -322,12 +322,12 @@ async def upload_material_submit(
     if not materias_clean:
         materias_clean = "Programación IV"
 
-    # Procesamiento inteligente y distintivo del título del material
+    # título del material
     raw_title = (title or "").strip()
     if raw_title and raw_title.lower() != materias_clean.lower():
         title_clean = raw_title
     else:
-        # Si no se suministró título específico o solo se envió el nombre de la cátedra
+        #  fallback si no se le puso titulo
         if file and file.filename:
             raw_base = os.path.splitext(file.filename)[0].replace("_", " ").replace("-", " ").strip()
             title_clean = raw_base.title() if raw_base else f"Material de Estudio: {materias_clean}"
@@ -336,7 +336,7 @@ async def upload_material_submit(
         else:
             title_clean = f"Aporte Académico: {materias_clean}"
 
-    # Control de duplicados en títulos para la misma materia
+    # que no exista mismos títulos para la misma materia
     existing_same = db.query(Document).filter(
         Document.materias == materias_clean,
         Document.title.ilike(title_clean)
@@ -348,7 +348,7 @@ async def upload_material_submit(
         ).count()
         title_clean = f"{title_clean} (Aporte #{count_same + 1})"
 
-    # El aportador se toma directamente de la sesión del usuario autenticado
+    # sesión del usuario autenticado
     authors_clean = getattr(current_user, 'full_name', None) or getattr(current_user, 'nombre_completo', None) or current_user.username or current_user.email or "Estudiante UNIMAR"
     desc_clean = (description or "").strip()
     if "Pendiente de revisión docente para asignación temática" in desc_clean:
@@ -358,7 +358,7 @@ async def upload_material_submit(
     read_link = "#"
     saved_url = external_url.strip() if external_url else "#"
 
-    # Procesamiento por tipo de material
+    # procesamiento por tipo de material
     if material_type == "video":
         yt_id = extract_youtube_id(external_url)
         if not yt_id:
@@ -367,7 +367,7 @@ async def upload_material_submit(
                 return JSONResponse(status_code=400, content={"success": False, "error": msg})
             raise HTTPException(status_code=400, detail=msg)
 
-        # Validación de duplicados: solo bloquea si ya está aprobado en la plataforma o si ya fue rechazado 3 veces
+        # duplicados si ya está aprobado en la plataforma o si ya fue rechazado 3 veces
         matching_docs = db.query(Document).filter(
             (Document.external_url.like(f"%{yt_id}%")) | 
             (Document.read_url.like(f"%{yt_id}%"))
@@ -395,7 +395,7 @@ async def upload_material_submit(
 
     elif material_type in ("pdf", "zip", "guia", "libro"):
         if file and file.filename:
-            # Validar extensión
+            # validar extensión
             ext = os.path.splitext(file.filename)[1].lower()
             if material_type == "pdf" and ext != ".pdf":
                 err = "El archivo debe tener formato .pdf"
@@ -446,7 +446,7 @@ async def upload_material_submit(
     else:
         pdf_page_count = 0
 
-    # Todo contenido que se suba entra en estado 'pendiente' para ser revisado en el Panel de Validación
+    # para ser revisado en el validar
     initial_status = "pendiente"
 
     new_doc = Document(
@@ -508,7 +508,7 @@ def validation_panel_page(request: Request, db: Session = Depends(get_db)):
 
     pending_docs = get_pending_docs_for_validator(db, current_user.id)
 
-    # Docentes y curadores pendientes de comprobación institucional por el CEO
+    # docentes y curadores pendientes 
     pending_docentes = []
     all_users = []
     pending_reset_requests = []
@@ -559,7 +559,7 @@ def validate_document(
     if action not in ("aprobar", "rechazar"):
         return RedirectResponse(url="/validation-panel", status_code=status.HTTP_303_SEE_OTHER)
 
-    # Bloqueo pesimista en PostgreSQL (solo sobre la tabla documents para evitar error con LEFT OUTER JOIN)
+    # bloqueo del query porsea caso
     doc_query = db.query(Document).filter(Document.id == doc_id)
     if engine.dialect.name != "sqlite":
         doc_query = doc_query.with_for_update(of=Document)
@@ -568,7 +568,7 @@ def validate_document(
     if not doc:
         return RedirectResponse(url="/validation-panel", status_code=status.HTTP_303_SEE_OTHER)
 
-    # 1. Verificación inmediata: si ya fue resuelto por otro validador, negar la acción
+    # si ya fue resuelto por otro validador, negar la acción
     if doc.status == "aprobado":
         return RedirectResponse(url="/validation-panel?status=ya_aprobado", status_code=status.HTTP_303_SEE_OTHER)
     if doc.status == "rechazado":
@@ -664,7 +664,7 @@ def validate_document(
         update_fields["rejection_reason"] = effective_reason
         update_fields["rejection_file_url"] = generated_txt_url
 
-    # 2. Compare-And-Swap atómico: solo actualiza si el registro SIGUE en 'pendiente'
+    # solo actualiza si el registro permanece pendiente
     updated_rows = db.query(Document).filter(
         Document.id == doc_id,
         Document.status == "pendiente"
@@ -672,13 +672,13 @@ def validate_document(
     db.commit()
 
     if updated_rows == 0:
-        # Otro validador ganó la carrera en el mismo instante: informar qué ocurrió (sin escribir archivos huérfanos)
+        # informar al otro validador que el contenido ya fue validado por otro
         fresh_doc = db.query(Document).filter(Document.id == doc_id).first()
         if fresh_doc and fresh_doc.status == "aprobado":
             return RedirectResponse(url="/validation-panel?status=ya_aprobado", status_code=status.HTTP_303_SEE_OTHER)
         return RedirectResponse(url="/validation-panel?status=ya_rechazado", status_code=status.HTTP_303_SEE_OTHER)
 
-    # Subir el informe .txt (Supabase Storage o disco local) únicamente tras ganar el Compare-And-Swap
+    # actualiza archivos de pendiente
     if pending_txt_filepath and pending_txt_content:
         actual_txt_url = upload_bytes(
             pending_txt_filepath,

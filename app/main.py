@@ -9,10 +9,10 @@ from .models import User
 from .seed_data import seed_database
 from .routes import auth, feed, documents, api_recommender
 
-# Ensure incremental schema columns exist before any ORM query
+# se pone a verificar si el incremental de la columna existe antes de un ORM query
 auth.ensure_notification_schema()
 
-# Initialize DB tables and seed data only when necessary
+# inicializa las tablas y la seed data solo cuando es necesario 
 try:
     _db = SessionLocal()
     _has_users = _db.query(User).first() is not None
@@ -30,7 +30,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Enable CORS
+# activa el cors 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -39,7 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount Static Files
+# monta los archivos estaticos 
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
@@ -51,12 +51,12 @@ async def favicon():
 async def healthz():
     return {"status": "ok"}
 
-# Mount Uploads Directory
+# monta el directorio para las subidas
 uploads_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads")
 os.makedirs(uploads_dir, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
-# Include Routers
+# incluye la ruta de autorizacion y documentos, y del algoritm
 app.include_router(auth.router)
 app.include_router(feed.router)
 app.include_router(documents.router)

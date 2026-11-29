@@ -35,7 +35,7 @@ _EXTRA_MIME_TYPES = {
 
 
 def is_cloud_storage_enabled() -> bool:
-    """Usa Supabase Storage cuando la app corre en modo online y tiene credenciales válidas."""
+    """usa supabase storage cuando la app corre en modo online y tiene credenciales válidas."""
     return (not IS_LOCAL_DB) and bool(SUPABASE_URL) and bool(SUPABASE_SERVICE_ROLE_KEY)
 
 
@@ -111,7 +111,7 @@ def upload_bytes(rel_path: str, data: bytes, content_type: Optional[str] = None)
 
 
 def extract_managed_rel_path(url: Optional[str]) -> Optional[str]:
-    """Extrae la ruta relativa gestionada si la URL pertenece a `/uploads/` o al bucket de Supabase."""
+    """extrae la ruta relativa gestionada si la URL pertenece a `/uploads/` o al bucket de supabase."""
     if not url:
         return None
     if url.startswith("/uploads/"):

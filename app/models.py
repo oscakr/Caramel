@@ -17,10 +17,7 @@ DEFAULT_AVATARS = [
 ]
 DEFAULT_BANNER = "/static/img/bannerdefault.jpg"
 
-# ==============================================================================
-# MODELO ENTIDAD-RELACIÓN OFICIAL DE LA TESIS (CUADRO Nº 23 - DICCIONARIO DE DATOS)
-# PostgreSQL 15 en 3FN para Supabase
-# ==============================================================================
+# las clases 
 
 class Role(Base):
     """Tabla ROLES: Catálogo de roles según estándar ISO 21001 y políticas UNIMAR."""
@@ -57,7 +54,7 @@ class Usuario(Base):
     revisiones = relationship("RevisionPares", back_populates="revisor")
     valoraciones = relationship("Valoracion", back_populates="usuario")
 
-    # Propiedades de compatibilidad de acceso para la interfaz Caramel:
+    # compatibilidad de acceso para la interfaz
     @property
     def id(self):
         return str(self.id_usuario)
@@ -218,9 +215,8 @@ class Valoracion(Base):
     usuario = relationship("Usuario", foreign_keys=[id_usuario], lazy="joined", back_populates="valoraciones")
 
 
-# ==============================================================================
-# MODELOS DE COMPATIBILIDAD CON VISTAS NATIVAS DE CARAMEL
-# ==============================================================================
+
+# para las playlist
 
 curated_list_documents = Table(
     "curated_list_documents",
