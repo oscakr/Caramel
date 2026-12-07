@@ -6,6 +6,7 @@ from sqlalchemy import or_
 import os
 import uuid
 import re
+import unicodedata
 from datetime import datetime, timedelta
 
 from ..database import get_db, engine, Base
@@ -92,6 +93,27 @@ def home_feed(request: Request, db: Session = Depends(get_db)):
         }
     )
 
+def _normalize_catedra_name(value: str | None) -> str:
+    if not value:
+        return ""
+    cleaned = " ".join(value.strip().lower().split())
+    nfkd = unicodedata.normalize("NFKD", cleaned)
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+
+
+def _doc_matches_catedra(doc_materias: str | None, selected_catedra: str) -> bool:
+    target = _normalize_catedra_name(selected_catedra)
+    if not target:
+        return True
+    parts = re.split(r"[,;|]+", doc_materias or "")
+    return any(_normalize_catedra_name(part) == target for part in parts if part.strip())
+
+
+def _doc_matches_trimestre(doc_trimestres: str | None, trimestre: int) -> bool:
+    tokens = re.findall(r"\d+", str(doc_trimestres or ""))
+    return str(trimestre) in tokens
+
+
 @router.get("/explore", response_class=HTMLResponse)
 def explore_catalog(
     request: Request,
@@ -137,23 +159,17 @@ def explore_catalog(
             )
         )
 
-    selected_catedra = (catedra or materia or "").strip()
-    if selected_catedra:
-        search_cat = f"%{selected_catedra}%"
-        query_builder = query_builder.filter(
-            or_(
-                Document.materias.ilike(search_cat),
-                Document.title.ilike(search_cat)
-            )
-        )
-
-    if trimestre:
-        query_builder = query_builder.filter(Document.trimestres.ilike(f"%{trimestre}%"))
-
     if solo_archivos:
         query_builder = query_builder.filter(Document.material_type.in_(["pdf", "zip", "guia", "libro"]))
 
     documents = query_builder.order_by(Document.rating_avg.desc()).all()
+
+    selected_catedra = (catedra or materia or "").strip()
+    if selected_catedra:
+        documents = [doc for doc in documents if _doc_matches_catedra(doc.materias, selected_catedra)]
+
+    if trimestre:
+        documents = [doc for doc in documents if _doc_matches_trimestre(doc.trimestres, trimestre)]
 
     return templates.TemplateResponse(
         request=request,
@@ -592,15 +608,17 @@ def get_contextual_notifications(user: User, db: Session):
                     if not _is_info_visible(rev_dt):
                         continue
                     sort_ts = rev_dt if rev_dt else datetime(2000, 1, 1) + timedelta(seconds=rev.id)
-                    reviewer_name = rev.user.full_name if rev.user else "Estudiante"
+                    is_docente_rev = bool(rev.is_by_docente)
+                    reviewer_name = rev.user.full_name if rev.user else ("Docente" if is_docente_rev else "Estudiante")
                     review_snippet = (rev.content or "")[:85]
                     notifications.append({
                         "notif_id": f"rev_{rev.id}",
                         "_sort_ts": sort_ts,
                         "is_pending_task": False,
-                        "type": "activity",
-                        "badge_class": "bg-sky-100 text-sky-800 border border-sky-300",
-                        "border_class": "border-sky-300",
+                        "type": "docente" if is_docente_rev else "activity",
+                        "badge_class": "bg-emerald-100 text-emerald-800 border border-emerald-300" if is_docente_rev else "bg-sky-100 text-sky-800 border border-sky-300",
+                        "border_class": "border-emerald-300" if is_docente_rev else "border-sky-300",
+                        "docente_label": "Convalidado y valorado por docente" if is_docente_rev else None,
                         "title": f"Nueva valoración en '{doc.title}'",
                         "description": f"{reviewer_name} calificó tu aporte con {rev.rating}★: \"{review_snippet}\"",
                         "time": format_vet(rev_dt, "%d/%m %H:%M"),

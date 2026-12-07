@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Caramel - {% if legal_section == 'privacidad' %}Política de Privacidad{% else %}Términos de Servicio{% endif %}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-3xl mx-auto py-3 pb-10 space-y-5">
+
+  <!-- Barra de regreso y selector de documento -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <a href="{% if current_user %}/profile{% else %}/login{% endif %}"
+       class="inline-flex items-center space-x-1.5 text-xs font-bold text-stone-600 hover:text-caramel-700 transition self-start">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+      <span>{% if current_user %}Volver al Perfil{% else %}Volver{% endif %}</span>
+    </a>
+
+    <!-- Selector de pestañas -->
+    <div class="inline-grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-2xl border border-stone-200 text-center text-xs self-start sm:self-auto">
+      <a href="/terminos"
+         class="px-3.5 py-1.5 rounded-xl font-bold transition {% if legal_section == 'terminos' %}bg-gradient-to-r from-[#dca067] via-[#c6864d] to-[#b7713d] text-white shadow-xs{% else %}text-stone-600 hover:text-stone-900{% endif %}">
+        Términos de Servicio
+      </a>
+      <a href="/privacidad"
+         class="px-3.5 py-1.5 rounded-xl font-bold transition {% if legal_section == 'privacidad' %}bg-gradient-to-r from-[#dca067] via-[#c6864d] to-[#b7713d] text-white shadow-xs{% else %}text-stone-600 hover:text-stone-900{% endif %}">
+        Política de Privacidad
+      </a>
+    </div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <article class="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+
+    <!-- Encabezado institucional -->
+    <header class="pb-5 border-b border-stone-100 space-y-2">
+      <div class="flex items-center space-x-2">
+        <img src="/static/img/caramel_logo.png" class="w-5 h-5 object-contain" alt="Caramel">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-caramel-700">Marco Legal e Institucional</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
+        {% if legal_section == 'privacidad' %}Política de Privacidad{% else %}Términos de Servicio{% endif %}
+      </h1>
+      <p class="text-[11px] text-stone-500">
+        Última actualización: Diciembre de 2026 · Plataforma Académica del Decanato de Ingeniería y Afines — Universidad de Margarita (UNIMAR)
+      </p>
+    </header>
+
+    {% if legal_section == 'terminos' %}
+    <!-- ========================================================= -->
+    <!-- TÉRMINOS DE SERVICIO                                      -->
+    <!-- ========================================================= -->
+    <div class="space-y-6 text-xs sm:text-[13px] text-stone-700 leading-relaxed">
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">1. Naturaleza y Acceso en Igualdad de Condiciones</h2>
+        <p>
+          <strong>Caramel</strong> es una plataforma web colaborativa de fines estrictamente educativos, orientada a la preservación, catalogación y consulta de conocimiento técnico en la Universidad de Margarita (<em>Constitución de la República Bolivariana de Venezuela</em>, Arts. 110 y 156 numeral 28).
+        </p>
+        <p>
+          El acceso está reservado a miembros activos de la comunidad universitaria mediante credenciales institucionales (<code>@unimar.edu.ve</code>), garantizando igualdad de condiciones y criterios de accesibilidad técnica para todos los usuarios conforme al <strong>Artículo 12 de la Ley Orgánica de Telecomunicaciones (2011)</strong>.
+        </p>
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex items-center flex-wrap gap-2">
+          <h2 class="text-sm font-black text-stone-900">2. Propiedad Intelectual y Protección de Autoría</h2>
+          <span class="px-2 py-0.5 rounded-full bg-caramel-100 text-caramel-900 border border-caramel-300/70 text-[10px] font-bold">
+            Art. 17 · Ley Sobre el Derecho de Autor
+          </span>
+        </div>
+
+        <!-- Callout destacado Artículo 17 -->
+        <div class="p-4 rounded-2xl bg-caramel-50/90 border border-caramel-300/80 border-l-4 border-l-caramel-600 space-y-1.5 shadow-2xs">
+          <div class="flex items-center space-x-2 text-caramel-900 font-bold text-xs">
+            <svg class="w-4 h-4 text-caramel-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+            <span>Para materiales de elaboración propia y autoría del alumno</span>
+          </div>
+          <p class="text-xs text-stone-800 leading-relaxed">
+            Al subir un contenido, autorizas su uso y distribución dentro de la plataforma con fines estrictamente educativos. Todo material publicado en Caramel podrá ser revisado y consultado por los miembros de la comunidad universitaria. No obstante, el autor conserva en todo momento el derecho de solicitar el retiro de su contenido si deja de estar conforme con su permanencia en la plataforma; para ello, deberá contactar directamente al correo de soporte:
+            <a href="mailto:soporte@caramelunimar.com" class="font-bold text-caramel-700 hover:text-caramel-900 underline">soporte@caramelunimar.com</a>.
+          </p>
+        </div>
+
+        <p>
+          De conformidad con la <strong>Constitución (Art. 98)</strong> y la <strong>Ley Sobre el Derecho de Autor (Arts. 1, 2 y 17)</strong>, los programas de computación, códigos fuente, diagramas y documentación técnica publicados en Caramel son obras del ingenio legalmente protegidas. En estricto cumplimiento del <strong>Artículo 17</strong>, rigen las siguientes reglas:
+        </p>
+
+        <ul class="space-y-2 pl-4 list-disc marker:text-caramel-600">
+          <li><strong>Titularidad exclusiva del creador:</strong> el autor conserva íntegros sus derechos de explotación y autoría. Caramel actúa únicamente como repositorio académico y no adquiere propiedad sobre los proyectos subidos.</li>
+          <li><strong>Licencia educativa limitada:</strong> al publicar un aporte, el estudiante otorga a la plataforma una autorización no exclusiva y revocable únicamente para mostrarlo, catalogarlo y permitir su consulta formativa dentro de la comunidad UNIMAR.</li>
+          <li><strong>Atribución obligatoria e inmutable:</strong> toda obra exhibirá de forma permanente el nombre de su autor original, la cátedra y la fecha de publicación.</li>
+          <li><strong>Prohibición de reproducción o modificación no autorizada:</strong> queda estrictamente prohibido copiar, reutilizar como entrega propia (plagio académico), alterar o redistribuir fuera de la plataforma el código o documentación de otro usuario sin autorización expresa del creador.</li>
+          <li><strong>Derecho de retiro:</strong> cualquier autor puede solicitar en todo momento la despublicación o retiro de su material escribiendo directamente a <a href="mailto:soporte@caramelunimar.com" class="font-semibold text-caramel-700 underline">soporte@caramelunimar.com</a>.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">3. Participación, Revisión por Pares y Curaduría</h2>
+        <p>
+          Los usuarios tienen derecho a emitir comentarios, reseñas y sugerencias técnicas de forma libre y respetuosa (<strong>CRBV, Art. 57</strong>). Los aportes están sujetos a curaduría docente; en caso de requerir correcciones, el estudiante recibirá un dictamen formativo con las observaciones pertinentes para mejorar y volver a postular su material.
+        </p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">4. Seguridad Informática y Conductas Prohibidas</h2>
+        <p>
+          En cumplimiento de la <strong>Ley Especial Contra los Delitos Informáticos (Arts. 1, 6 y 20)</strong>, está terminantemente prohibido:
+        </p>
+        <ul class="space-y-1.5 pl-4 list-disc marker:text-caramel-600">
+          <li>Acceder sin autorización a cuentas, paneles docentes o datos de terceros (<strong>Art. 6</strong>).</li>
+          <li>Copiar, alterar, sabotear o destruir software, archivos o registros alojados en la plataforma (<strong>Art. 20</strong>).</li>
+          <li>Subir archivos ejecutables maliciosos, contenido ajeno a los fines académicos o enlaces duplicados de forma abusiva.</li>
+        </ul>
+        <p class="text-[11px] text-stone-500 pt-1">
+          El incumplimiento conlleva la suspensión inmediata de la cuenta y su notificación a las autoridades del Decanato de Ingeniería y Afines.
+        </p>
+      </section>
+
+    </div>
+
+    {% else %}
+    <!-- ========================================================= -->
+    <!-- POLÍTICA DE PRIVACIDAD                                    -->
+    <!-- ========================================================= -->
+    <div class="space-y-6 text-xs sm:text-[13px] text-stone-700 leading-relaxed">
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">1. Datos que Recopilamos</h2>
+        <p>
+          Solo solicitamos la información mínima indispensable para operar la plataforma académica: nombre completo, correo institucional (<code>@unimar.edu.ve</code>), rol (estudiante, docente o curador), trimestre y cátedras, proyectos publicados, comentarios y valoraciones.
+        </p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">2. Finalidad de Uso</h2>
+        <p>
+          Tus datos se utilizan exclusivamente para autenticar tu identidad universitaria, acreditar la autoría de tus proyectos, personalizar las recomendaciones de estudio según tus materias y enviarte avisos sobre revisiones docentes o comentarios en tus aportes.
+        </p>
+        <p class="font-semibold text-stone-800">
+          Caramel nunca vende, cede ni comparte tus datos con terceros con fines comerciales o publicitarios.
+        </p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">3. Privacidad, Resguardo y Seguridad Técnica</h2>
+        <p>
+          Conforme a la <strong>Ley Orgánica de Telecomunicaciones (Art. 12)</strong> y la <strong>Ley Especial Contra los Delitos Informáticos (Arts. 1 y 6)</strong>, garantizamos la confidencialidad e inviolabilidad de la información registrada mediante:
+        </p>
+        <ul class="space-y-1.5 pl-4 list-disc marker:text-caramel-600">
+          <li>Cifrado irreversible de contraseñas y control seguro de sesiones.</li>
+          <li>Acceso segmentado por roles, resguardando los datos administrativos y de moderación frente a terceros.</li>
+          <li>Respaldos periódicos para evitar la pérdida de información y de los proyectos alojados.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-sm font-black text-stone-900">4. Derechos del Usuario y Contacto</h2>
+        <p>
+          En cualquier momento puedes consultar tu información en tu perfil, actualizar tus datos académicos o solicitar el retiro de un proyecto propio escribiendo directamente al correo de soporte:
+          <a href="mailto:soporte@caramelunimar.com" class="font-bold text-caramel-700 hover:text-caramel-900 underline">soporte@caramelunimar.com</a>,
+          canal oficial vinculado al Decanato de Ingeniería y Afines de la Universidad de Margarita (UNIMAR).
+        </p>
+      </section>
+
+    </div>
+    {% endif %}
+
+    <!-- Pie normativo resumido -->
+    <footer class="pt-5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[10px] text-stone-400">
+      <span>Base normativa: CRBV (1999) · LOTEL (2011) · LSDA (1993) · LEDI (2001)</span>
+      <a href="mailto:soporte@caramelunimar.com" class="text-caramel-700 font-semibold hover:underline">soporte@caramelunimar.com</a>
+    </footer>
+
+  </article>
+
+</div>
+{% endblock %}

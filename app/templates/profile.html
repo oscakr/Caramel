@@ -687,6 +687,18 @@ function profileApp() {
     {% endif %}
   </div>
 
+  <!-- Información Legal y Privacidad -->
+  <div class="pt-3 pb-2 border-t border-stone-200/80 text-center space-y-1.5">
+    <div class="flex items-center justify-center flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-stone-500">
+      <a href="/terminos" class="hover:text-caramel-700 hover:underline transition">Términos de Servicio</a>
+      <span class="text-stone-300">•</span>
+      <a href="/privacidad" class="hover:text-caramel-700 hover:underline transition">Política de Privacidad</a>
+    </div>
+    <p class="text-[10px] text-stone-400">
+      Caramel · Decanato de Ingeniería y Afines — Universidad de Margarita (UNIMAR)
+    </p>
+  </div>
+
   {% if is_own_profile %}
   <!-- MODAL: EDITAR PERFIL (AVATAR, BANNER, TRIMESTRE) -->
   <div x-show="showEditProfileModal" 

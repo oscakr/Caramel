@@ -826,3 +826,31 @@ def reset_password_submit(
     redirect = RedirectResponse(url=f"/login?reset={reset_flag}", status_code=status.HTTP_303_SEE_OTHER)
     redirect.delete_cookie(key="caramel_login_fails")
     return redirect
+
+
+@router.get("/terminos", response_class=HTMLResponse)
+def terms_of_service_page(request: Request, db: Session = Depends(get_db)):
+    current_user = get_current_user(request, db)
+    return templates.TemplateResponse(
+        request=request,
+        name="legal.html",
+        context={
+            "current_user": current_user,
+            "legal_section": "terminos",
+            "active_nav": "profile" if current_user else "",
+        },
+    )
+
+
+@router.get("/privacidad", response_class=HTMLResponse)
+def privacy_policy_page(request: Request, db: Session = Depends(get_db)):
+    current_user = get_current_user(request, db)
+    return templates.TemplateResponse(
+        request=request,
+        name="legal.html",
+        context={
+            "current_user": current_user,
+            "legal_section": "privacidad",
+            "active_nav": "profile" if current_user else "",
+        },
+    )

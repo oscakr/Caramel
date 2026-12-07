@@ -92,10 +92,18 @@ function notificationsPage() {
             </div>
 
             <div class="space-y-1.5 flex-1 min-w-0">
-              <div class="flex items-center space-x-2">
+              <div class="flex items-center flex-wrap gap-2">
                 <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-stone-200/80 text-stone-700 tracking-wider">
                   {{ notif.time }}
                 </span>
+                {% if notif.docente_label %}
+                <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300/80 text-[10px] font-bold shadow-2xs">
+                  <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  <span>{{ notif.docente_label }}</span>
+                </span>
+                {% endif %}
                 {% if notif.subtype == 'rechazo' %}
                 <span class="text-sm font-bold text-stone-900 leading-tight">
                   {{ notif.title }}

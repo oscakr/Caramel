@@ -256,6 +256,19 @@ class User(Base):
     bookmarks = relationship("Bookmark", back_populates="user", cascade="all, delete-orphan")
 
     @property
+    def is_docente_acreditado(self) -> bool:
+        """Indica si el usuario es un docente (o curador docente) acreditado por el CEO."""
+        if self.is_ceo:
+            return False
+        rol_txt = (self.rol_nombre or "").lower()
+        es_rol_docente = (
+            self.id_rol in (2, 3)
+            or "docente" in rol_txt
+            or "profesor" in rol_txt
+        )
+        return es_rol_docente and bool(self.validado_por_ceo)
+
+    @property
     def can_validate(self) -> bool:
         """Determina si el usuario tiene privilegios activos para validar recursos (CEO o docente aprobado)."""
         if self.is_ceo:
@@ -441,6 +454,21 @@ class Document(Base):
     def trimestre_short_label(self) -> str:
         return self._format_trimestres("Tri")
 
+    @property
+    def ordered_reviews(self):
+        """Prioriza automáticamente las reseñas de docentes acreditados arriba de las de estudiantes."""
+        if not self.reviews:
+            return []
+        return sorted(
+            self.reviews,
+            key=lambda r: (
+                1 if r.is_by_docente else 0,
+                r.created_at or datetime(2000, 1, 1),
+                r.id or 0,
+            ),
+            reverse=True,
+        )
+
     def update_rating_stats(self):
         """Recalculate average rating and histogram from actual reviews."""
         if not self.reviews:
@@ -482,6 +510,11 @@ class Review(Base):
     user = relationship("User", back_populates="reviews")
     document = relationship("Document", back_populates="reviews")
     likes = relationship("ReviewLike", back_populates="review", cascade="all, delete-orphan")
+
+    @property
+    def is_by_docente(self) -> bool:
+        """Indica si la valoración fue emitida por un docente acreditado."""
+        return bool(self.user and self.user.is_docente_acreditado)
 
 class ReviewLike(Base):
     """Tabla REVIEW_LIKES: Registro de 'Me Sirve' / votos de utilidad en reseñas (1 por usuario)."""
